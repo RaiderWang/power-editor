@@ -177,6 +177,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN || secrets.HOMEBREW_TAP_SYNC }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
@@ -188,7 +189,7 @@ jobs:
           echo "Checking release and DMG assets for Power Editor v${VERSION}..."
 
           # Guard 1: Verify the release exists (e.g. at least one build succeeded)
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
+          if ! gh release view "$TAG" > /dev/null; then
             echo "::warning ::Release $TAG does not exist. Skipping Cask update."
             exit 0
           fi
@@ -257,10 +258,8 @@ jobs:
 
             app "Power Editor.app"
 
-            postflight do
-              system_command "/usr/bin/xattr",
-                             args: ["-cr", "#{appdir}/Power Editor.app"],
-                             sudo: false
+            postflight_steps do
+              run "/usr/bin/xattr", args: ["-cr", "{{appdir}}/Power Editor.app"]
             end
 
             zap trash: [
