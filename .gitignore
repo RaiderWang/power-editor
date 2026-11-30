@@ -6,5 +6,6 @@ src-tauri/target/
 
 .cursor/
 AGENTS.md
-scripts/
+scripts/*
+!scripts/apply-ruleset.sh
 __pycache__/
