@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [0.3.3] - 2026-11-30
 
 ### Added / 新增
 - **Mermaid diagrams in the Markdown preview / Markdown 预览支持 Mermaid 图表**: fenced ```` ```mermaid ```` blocks are now rendered as diagrams (flowcharts, sequence diagrams, etc.) in the preview pane. The Mermaid library is loaded lazily the first time a document contains a diagram, so previews without diagrams are unaffected. Diagrams follow the light/dark theme (re-rendered when you switch), scale with the preview zoom and scroll horizontally when wider than the pane. Unchanged diagrams are cached (no flicker while editing elsewhere); the diagram being edited keeps its previous image dimmed until the new one is ready, and syntax errors show a short message instead of breaking the preview. Printing always renders diagrams with the light theme and keeps them from splitting across pages. Safety limits: at most 50 diagrams per document and 50 KB per diagram source (the rest stay as plain source). Known limitations: Mermaid `click` links are disabled (strict security level), and text inside a diagram cannot be selected for "print selection".
