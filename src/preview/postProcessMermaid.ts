@@ -13,6 +13,12 @@ import {
   renderMermaid,
 } from './mermaidRender';
 import { isMermaidPre, MERMAID_BLOCK_CLASS, MERMAID_BLOCK_SELECTOR } from './mermaidSelectors';
+import {
+  appendToolbar,
+  createViewport,
+  refreshToolbarLabels,
+  type MermaidToolbarLabels,
+} from './mermaidToolbar';
 
 export interface MermaidLabels {
   /** Prefix of the error line, e.g. "Mermaid error". */
@@ -53,6 +59,11 @@ export interface PostProcessMermaidOptions {
    * `url(#...)` would resolve to the hidden copy. Cached SVGs are re-inserted with fresh ids.
    */
   force?: boolean;
+  /**
+   * Tooltips of the "save as PNG / SVG" toolbar. Passing them adds the toolbar to rendered
+   * diagrams (and keeps them localised on a language switch); omitted (print) means no toolbar.
+   */
+  actionLabels?: MermaidToolbarLabels;
 }
 
 const ERROR_LINE_CLASS = 'mermaidErrorLine';
@@ -76,11 +87,17 @@ function errorLineText(labels: MermaidLabels, rawMessage: string): string {
 }
 
 /** Re-applies localised text to already-final error / note lines (language switch). */
-function refreshLabels(container: HTMLElement, labels: MermaidLabels): void {
+function refreshLabels(
+  container: HTMLElement,
+  labels: MermaidLabels,
+  actionLabels: MermaidToolbarLabels | undefined,
+): void {
   container.querySelectorAll<HTMLElement>(`${MERMAID_BLOCK_SELECTOR} [data-label-kind]`).forEach((el) => {
     const kind = el.dataset.labelKind as LabelKind;
     el.textContent = kind === 'error' ? errorLineText(labels, el.dataset.rawMessage ?? '') : labels[kind];
   });
+  // Rendered blocks are skipped when their theme is unchanged, so their toolbar tooltips are refreshed here.
+  if (actionLabels) refreshToolbarLabels(container, actionLabels);
 }
 
 function buildSourceFallback(source: string): HTMLPreElement {
@@ -114,11 +131,18 @@ function sizeSvg(svg: SVGSVGElement): void {
 }
 
 /** Inserts an SVG (with freshly generated ids) into the block. Mermaid sanitises its own output. */
-function showSvg(block: HTMLElement, entry: MermaidSvgEntry, theme: MermaidTheme): void {
+function showSvg(
+  block: HTMLElement,
+  entry: MermaidSvgEntry,
+  theme: MermaidTheme,
+  actionLabels: MermaidToolbarLabels | undefined,
+): void {
   clearBlock(block);
-  block.innerHTML = instantiateSvg(entry);
-  const svg = block.querySelector('svg');
+  const viewport = createViewport(instantiateSvg(entry));
+  block.appendChild(viewport);
+  const svg = viewport.querySelector('svg');
   if (svg) sizeSvg(svg);
+  if (svg && actionLabels) appendToolbar(block, actionLabels);
   block.dataset.mermaidTheme = theme;
   // Theme the visible SVG was actually rendered with (differs from mermaidTheme while stale).
   block.dataset.mermaidSvgTheme = theme;
@@ -200,11 +224,12 @@ export async function postProcessMermaid(
     preserveExisting = true,
     delayMs,
     force = false,
+    actionLabels,
   } = options;
 
   convertFences(container);
   // Final error / note lines keep their old-language text otherwise (such blocks are skipped below).
-  refreshLabels(container, labels);
+  refreshLabels(container, labels, actionLabels);
 
   const blocks = Array.from(container.querySelectorAll<HTMLElement>(`${MERMAID_BLOCK_SELECTOR}[data-mermaid-src]`));
   const pending: PendingBlock[] = [];
@@ -235,7 +260,7 @@ export async function postProcessMermaid(
     // Synchronous cache hit: no placeholder, no flicker.
     const cached = getCachedSvg(theme, source);
     if (cached) {
-      showSvg(block, cached, theme);
+      showSvg(block, cached, theme, actionLabels);
       if (staleKey) setStaleSvg(staleKey, cached);
       return;
     }
@@ -246,7 +271,7 @@ export async function postProcessMermaid(
     } else {
       const stale = preserveExisting && staleKey ? getStaleSvg(staleKey) : undefined;
       if (stale) {
-        showSvg(block, stale, theme);
+        showSvg(block, stale, theme, actionLabels);
         delete block.dataset.mermaidTheme; // not final: still needs a real render
         block.classList.add(STALE_CLASS);
       } else {
@@ -273,7 +298,7 @@ export async function postProcessMermaid(
         return;
       }
       if (outcome.status === 'ok') {
-        showSvg(block, outcome.entry, theme);
+        showSvg(block, outcome.entry, theme, actionLabels);
         if (staleKey) setStaleSvg(staleKey, outcome.entry);
       } else {
         showRenderError(block, source, outcome.message, labels, theme);
