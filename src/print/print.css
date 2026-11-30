@@ -241,6 +241,26 @@
     height: auto !important;
   }
 
+  /* ── Mermaid diagrams (rendered with the light theme before printing) ── */
+  #print-root .mermaidBlock {
+    overflow: visible !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Natural size from the inline style, but never wider than the page */
+  #print-root .mermaidBlock svg {
+    max-width: 100% !important;
+    height: auto !important;
+    opacity: 1 !important;
+  }
+
+  #print-root .mermaidBlock .mermaidErrorLine,
+  #print-root .mermaidBlock .mermaidNote {
+    color: #8a1f1f !important;
+    font-size: 8.5pt !important;
+  }
+
   #print-root .markdown-body input[type="checkbox"] {
     margin-right: 4pt;
     vertical-align: middle;

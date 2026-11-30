@@ -1,5 +1,6 @@
 import { highlightCode, classHighlighter } from '@lezer/highlight';
 import { findLanguageDescription } from '../utils/codeLanguages';
+import { shouldSkipCodeBlockProcessing } from './mermaidSelectors';
 
 function escapeHtml(text: string): string {
   return text
@@ -34,6 +35,9 @@ export async function postProcessCodeBlocks(
   const preNodes = container.querySelectorAll<HTMLPreElement>('pre');
 
   for (const pre of Array.from(preNodes)) {
+    // Mermaid fences / their plain-text fallback are owned by postProcessMermaid.
+    if (shouldSkipCodeBlockProcessing(pre)) continue;
+
     const code = pre.querySelector('code');
     const className = code?.className || '';
     const match = className.match(/language-([a-zA-Z0-9_+-]+)/);

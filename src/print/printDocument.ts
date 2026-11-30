@@ -2,6 +2,7 @@ import { loadFullText } from '../utils/loadFullText';
 import { renderMarkdown } from '../preview/renderMarkdown';
 import { postProcessCodeBlocks } from '../preview/postProcess';
 import { postProcessImages } from '../preview/imagePaths';
+import { postProcessMermaid, type MermaidLabels } from '../preview/postProcessMermaid';
 import { printWindow } from '../store/tauriCommands';
 import type { ActiveSelection } from './selectionHelper';
 
@@ -10,7 +11,7 @@ export const PRINT_LINENO_MAX_BYTES = 3 * 1024 * 1024; // 3 MB
 
 export type PrintResult =
   | { ok: true }
-  | { ok: false; reason: 'too_large' | 'loading' | 'empty' | 'error' };
+  | { ok: false; reason: 'too_large' | 'loading' | 'empty' | 'error' | 'busy' };
 
 export interface PrintOptions {
   bufferId: number;
@@ -23,7 +24,30 @@ export interface PrintOptions {
   selection?: ActiveSelection;
   /** Localized label for the Markdown frontmatter block (defaults to English). */
   frontmatterLabel?: string;
+  /** Localized Mermaid labels (error line etc.); defaults to English. */
+  mermaidLabels?: MermaidLabels;
 }
+
+/**
+ * Renders Mermaid diagrams of the print container with the LIGHT theme and waits for them,
+ * so the (white) paper never gets dark-theme diagrams. Also re-renders diagrams cloned from a
+ * dark preview selection. `bodyEl` is not mounted yet — rendering itself happens in <body>.
+ */
+async function renderPrintMermaid(bodyEl: HTMLElement, labels?: MermaidLabels): Promise<void> {
+  await postProcessMermaid(bodyEl, {
+    theme: 'default',
+    signal: new AbortController().signal,
+    labels,
+    preserveExisting: false,
+    delayMs: 0,
+    // A selection is cloned from the live preview: its SVGs already carry the light theme AND the
+    // preview's ids. Re-insert them with fresh ids so `url(#...)` cannot hit the hidden `.app` copy.
+    force: true,
+  });
+}
+
+/** Guards against overlapping print preparations (two quick clicks would clobber `#print-root`). */
+let printInProgress = false;
 
 /**
  * Closed <details> content is hidden by the browser's UA shadow DOM (content-visibility: hidden),
@@ -86,6 +110,18 @@ function escapeHtml(text: string): string {
  * Prepares and opens the native print dialog for the given tab document.
  */
 export async function printTab(opts: PrintOptions): Promise<PrintResult> {
+  if (printInProgress) {
+    return { ok: false, reason: 'busy' };
+  }
+  printInProgress = true;
+  try {
+    return await printTabImpl(opts);
+  } finally {
+    printInProgress = false;
+  }
+}
+
+async function printTabImpl(opts: PrintOptions): Promise<PrintResult> {
   const {
     bufferId,
     filePath,
@@ -96,6 +132,7 @@ export async function printTab(opts: PrintOptions): Promise<PrintResult> {
     lineNumbers,
     selection,
     frontmatterLabel,
+    mermaidLabels,
   } = opts;
 
   if (bufferId < 0) {
@@ -120,6 +157,7 @@ export async function printTab(opts: PrintOptions): Promise<PrintResult> {
     bodyEl.innerHTML = selection.html;
     expandDetails(bodyEl);
 
+    await renderPrintMermaid(bodyEl, mermaidLabels);
     await postProcessImages(bodyEl, filePath);
     await postProcessCodeBlocks(bodyEl);
     await waitForImages(bodyEl);
@@ -176,6 +214,7 @@ export async function printTab(opts: PrintOptions): Promise<PrintResult> {
       bodyEl.innerHTML = rendered.html;
       expandDetails(bodyEl);
 
+      await renderPrintMermaid(bodyEl, mermaidLabels);
       await postProcessImages(bodyEl, filePath);
       await postProcessCodeBlocks(bodyEl);
       await waitForImages(bodyEl);
