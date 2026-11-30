@@ -18,6 +18,7 @@ import { renderMarkdown } from '../../preview/renderMarkdown';
 import { postProcessCodeBlocks } from '../../preview/postProcess';
 import { postProcessMermaid } from '../../preview/postProcessMermaid';
 import type { MermaidTheme } from '../../preview/mermaidCache';
+import { setupMermaidExport, type MermaidExportContext } from '../../preview/mermaidExportActions';
 import { editorPrefsAtom } from '../../store/atoms';
 import { setupLinkInterception } from '../../preview/linkInterception';
 import type { LinkInterceptionHandlers } from '../../preview/linkInterception';
@@ -123,6 +124,8 @@ export const MarkdownPreviewPane: React.FC = () => {
   const mermaidRenderingLabel = t('preview.mermaidRendering');
   const mermaidTooLargeLabel = t('preview.mermaidTooLarge');
   const mermaidTooManyLabel = t('preview.mermaidTooMany');
+  const mermaidSavePngLabel = t('preview.mermaidSavePng');
+  const mermaidSaveSvgLabel = t('preview.mermaidSaveSvg');
   useEffect(() => {
     const el = contentRef.current;
     if (!el || status !== 'ready') return;
@@ -138,6 +141,7 @@ export const MarkdownPreviewPane: React.FC = () => {
         tooLarge: mermaidTooLargeLabel,
         tooMany: mermaidTooManyLabel,
       },
+      actionLabels: { savePng: mermaidSavePngLabel, saveSvg: mermaidSaveSvgLabel },
     }).catch((err) => {
       console.error('[preview] Mermaid post-processing failed:', err);
     });
@@ -151,7 +155,20 @@ export const MarkdownPreviewPane: React.FC = () => {
     mermaidRenderingLabel,
     mermaidTooLargeLabel,
     mermaidTooManyLabel,
+    mermaidSavePngLabel,
+    mermaidSaveSvgLabel,
   ]);
+
+  // "Save diagram as PNG / SVG": delegated click handling, bound once; context read on each click.
+  const exportContextRef = useRef<MermaidExportContext | null>(null);
+  useEffect(() => {
+    exportContextRef.current = { filePath, fileName, t, notify: showToast };
+  });
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    return setupMermaidExport(el, () => exportContextRef.current!);
+  }, []);
 
   // Post-process images & syntax highlighting whenever HTML or filePath updates
   useEffect(() => {

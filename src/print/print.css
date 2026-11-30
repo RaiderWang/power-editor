@@ -242,10 +242,16 @@
   }
 
   /* ── Mermaid diagrams (rendered with the light theme before printing) ── */
-  #print-root .mermaidBlock {
+  #print-root .mermaidBlock,
+  #print-root .mermaidBlock .mermaidViewport {
     overflow: visible !important;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* Safety net: print never builds the save toolbar, but a cloned preview selection may carry one. */
+  #print-root .mermaidBlock .mermaidToolbar {
+    display: none !important;
   }
 
   /* Natural size from the inline style, but never wider than the page */

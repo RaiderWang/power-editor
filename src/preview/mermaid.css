@@ -1,9 +1,68 @@
 /* Mermaid diagrams in the Markdown preview. Global (non-module) because the DOM is built by JS. */
 
+/* The block only positions the toolbar; the scrollable area is the inner viewport, so the toolbar
+   stays put while a wide diagram is scrolled horizontally. */
 .mermaidBlock {
+  position: relative;
   margin: 0 0 calc(16px * var(--preview-zoom, 1));
+}
+
+.mermaidBlock .mermaidViewport {
   overflow-x: auto;
   text-align: center;
+}
+
+/* ── "Save as image" toolbar (hover only; never for stale / pending / error states) ── */
+.mermaidBlock .mermaidToolbar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mermaidBlock:hover .mermaidToolbar,
+.mermaidBlock .mermaidToolbar:focus-within {
+  opacity: 1;
+}
+
+.mermaidBlock.mermaidStale .mermaidToolbar,
+.mermaidBlock.mermaidPending .mermaidToolbar,
+.mermaidBlock.mermaidError .mermaidToolbar {
+  display: none;
+}
+
+.mermaidBlock .mermaidSaveBtn {
+  min-width: 34px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--code-btn-border, rgba(128, 128, 128, 0.35));
+  background: var(--code-btn-bg, rgba(128, 128, 128, 0.15));
+  color: var(--app-fg-muted, #888);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.mermaidBlock .mermaidSaveBtn:hover:not(:disabled) {
+  color: var(--app-fg, #d4d4d4);
+  background: var(--code-btn-hover-bg, rgba(128, 128, 128, 0.3));
+  border-color: var(--code-border-hover, rgba(128, 128, 128, 0.6));
+}
+
+.mermaidBlock .mermaidSaveBtn:disabled {
+  cursor: progress;
+  opacity: 0.5;
 }
 
 .mermaidBlock svg {

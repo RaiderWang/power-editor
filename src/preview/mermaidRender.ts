@@ -1,6 +1,8 @@
 import {
+  getCachedExportSvg,
   getCachedSvg,
   nextMermaidId,
+  setCachedExportSvg,
   setCachedSvg,
   type MermaidSvgEntry,
   type MermaidTheme,
@@ -18,8 +20,8 @@ const FONT_FAMILY = '"Segoe UI", system-ui, -apple-system, "Microsoft YaHei", "P
 type MermaidApi = (typeof import('mermaid'))['default'];
 
 let mermaidPromise: Promise<MermaidApi> | null = null;
-/** Theme the (module-global) mermaid singleton is currently initialised with. */
-let initializedTheme: MermaidTheme | null = null;
+/** Config fingerprint (`theme:htmlLabels`) the (module-global) mermaid singleton is currently initialised with. */
+let initializedKey: string | null = null;
 /** Tail of the serial render queue. */
 let queueTail: Promise<unknown> = Promise.resolve();
 
@@ -59,17 +61,27 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** mermaid.initialize() is global state, so it is re-applied whenever the requested theme changes. */
-function ensureTheme(mermaid: MermaidApi, theme: MermaidTheme): void {
-  if (initializedTheme === theme) return;
+/**
+ * mermaid.initialize() is global state, so it is re-applied whenever the requested theme or label
+ * mode changes. Safe because all renders run through the serial queue, and `initialize` resets to
+ * defaults first (so a compatibility render never leaks into the next preview render).
+ *
+ * `htmlLabels:false` (export only) makes labels plain SVG <text> instead of <foreignObject>, which
+ * WebKit would taint the canvas with. The root-level key takes precedence over the deprecated
+ * per-diagram ones, but flowchart is set as well for safety.
+ */
+function ensureConfig(mermaid: MermaidApi, theme: MermaidTheme, htmlLabels: boolean): void {
+  const key = `${theme}:${htmlLabels}`;
+  if (initializedKey === key) return;
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
     theme,
     fontFamily: FONT_FAMILY,
     suppressErrorRendering: true,
+    ...(htmlLabels ? {} : { htmlLabels: false, flowchart: { htmlLabels: false } }),
   });
-  initializedTheme = theme;
+  initializedKey = key;
 }
 
 export type MermaidRenderOutcome =
@@ -84,18 +96,51 @@ export interface MermaidRenderOptions {
   delayMs?: number;
 }
 
+/** Cache pair a render mode reads from / writes to (preview and export caches never mix). */
+interface RenderCache {
+  htmlLabels: boolean;
+  get: (theme: MermaidTheme, source: string) => MermaidSvgEntry | undefined;
+  set: (theme: MermaidTheme, source: string, entry: MermaidSvgEntry) => void;
+}
+
+const PREVIEW_CACHE: RenderCache = { htmlLabels: true, get: getCachedSvg, set: setCachedSvg };
+const EXPORT_CACHE: RenderCache = { htmlLabels: false, get: getCachedExportSvg, set: setCachedExportSvg };
+
 /**
  * Renders a diagram through the serial queue (cache-aware).
  *
  * Cancellation is checked before the task starts and after it finishes; an in-flight
  * `mermaid.render` itself cannot be interrupted, but cancelled tasks never pile up in the queue.
  */
-export async function renderMermaid(
+export function renderMermaid(
   source: string,
   theme: MermaidTheme,
   { signal, delayMs = MERMAID_RENDER_DELAY_MS }: MermaidRenderOptions,
 ): Promise<MermaidRenderOutcome> {
-  const cached = getCachedSvg(theme, source);
+  return renderWith(PREVIEW_CACHE, source, theme, signal, delayMs);
+}
+
+/**
+ * Compatibility render for PNG/SVG export: labels are plain SVG text (no `<foreignObject>`), which
+ * canvas-based export needs on WebKit and which external SVG editors display correctly. The result
+ * lives in a separate cache and never touches the preview's cache or stale memory.
+ */
+export function renderMermaidForExport(
+  source: string,
+  theme: MermaidTheme,
+  { signal }: { signal: AbortSignal },
+): Promise<MermaidRenderOutcome> {
+  return renderWith(EXPORT_CACHE, source, theme, signal, 0);
+}
+
+async function renderWith(
+  cache: RenderCache,
+  source: string,
+  theme: MermaidTheme,
+  signal: AbortSignal,
+  delayMs: number,
+): Promise<MermaidRenderOutcome> {
+  const cached = cache.get(theme, source);
   if (cached) return { status: 'ok', entry: cached };
 
   await sleep(delayMs, signal);
@@ -105,19 +150,19 @@ export async function renderMermaid(
     if (signal.aborted) return { status: 'aborted' };
 
     // Another task may have rendered the same source while this one was waiting.
-    const again = getCachedSvg(theme, source);
+    const again = cache.get(theme, source);
     if (again) return { status: 'ok', entry: again };
 
     const id = nextMermaidId();
     try {
       const mermaid = await loadMermaid();
       if (signal.aborted) return { status: 'aborted' };
-      ensureTheme(mermaid, theme);
+      ensureConfig(mermaid, theme, cache.htmlLabels);
       // NOTE: no 3rd (container) argument — mermaid must measure in the visible document body.
       // An offscreen / display:none container makes getBBox() return 0x0 (blank diagrams).
       const { svg } = await mermaid.render(id, source);
       const entry: MermaidSvgEntry = { svg, idPrefix: id };
-      setCachedSvg(theme, source, entry);
+      cache.set(theme, source, entry);
       return signal.aborted ? { status: 'aborted' } : { status: 'ok', entry };
     } catch (err) {
       if (signal.aborted) return { status: 'aborted' };

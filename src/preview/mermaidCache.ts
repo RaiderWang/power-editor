@@ -68,6 +68,28 @@ export function setStaleSvg(scopeKey: string, entry: MermaidSvgEntry): void {
   touch(staleCache, scopeKey, entry, MAX_STALE_ENTRIES);
 }
 
+/**
+ * Export-only cache (SVGs rendered with `htmlLabels:false` for PNG/SVG export). Kept apart from
+ * `svgCache` / `staleCache` so the preview never picks up a compatibility render.
+ */
+const MAX_EXPORT_ENTRIES = 20;
+const exportCache = new Map<string, MermaidSvgEntry>();
+
+function exportKey(theme: MermaidTheme, source: string): string {
+  return `export:${svgKey(theme, source)}`;
+}
+
+export function getCachedExportSvg(theme: MermaidTheme, source: string): MermaidSvgEntry | undefined {
+  const key = exportKey(theme, source);
+  const hit = exportCache.get(key);
+  if (hit) touch(exportCache, key, hit, MAX_EXPORT_ENTRIES);
+  return hit;
+}
+
+export function setCachedExportSvg(theme: MermaidTheme, source: string, entry: MermaidSvgEntry): void {
+  touch(exportCache, exportKey(theme, source), entry, MAX_EXPORT_ENTRIES);
+}
+
 /** Returns SVG markup whose ids are unique for this insertion. */
 export function instantiateSvg(entry: MermaidSvgEntry): string {
   return entry.svg.replaceAll(entry.idPrefix, nextMermaidId());
