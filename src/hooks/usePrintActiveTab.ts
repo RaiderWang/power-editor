@@ -32,6 +32,12 @@ export function usePrintActiveTab() {
       lineNumbers: prefs.printLineNumbers,
       selection,
       frontmatterLabel: t('preview.frontmatter'),
+      mermaidLabels: {
+        error: t('preview.mermaidError'),
+        rendering: t('preview.mermaidRendering'),
+        tooLarge: t('preview.mermaidTooLarge'),
+        tooMany: t('preview.mermaidTooMany'),
+      },
     });
 
     if (!result.ok) {

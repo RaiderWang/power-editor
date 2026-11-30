@@ -1,5 +1,5 @@
 import React, { useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   BookOpen,
   ArrowUpDown,
@@ -16,6 +16,9 @@ import { getEditorView } from '../../store/previewBridge';
 import { useMarkdownSource } from '../../hooks/useMarkdownSource';
 import { renderMarkdown } from '../../preview/renderMarkdown';
 import { postProcessCodeBlocks } from '../../preview/postProcess';
+import { postProcessMermaid } from '../../preview/postProcessMermaid';
+import type { MermaidTheme } from '../../preview/mermaidCache';
+import { editorPrefsAtom } from '../../store/atoms';
 import { setupLinkInterception } from '../../preview/linkInterception';
 import type { LinkInterceptionHandlers } from '../../preview/linkInterception';
 import { useOpenLink } from '../../hooks/useOpenLink';
@@ -34,6 +37,7 @@ export const MarkdownPreviewPane: React.FC = () => {
   const t = useTranslation();
   const [syncScroll, setSyncScroll] = useAtom(syncScrollAtom);
   const closeSplit = useSetAtom(closeSplitAtom);
+  const prefs = useAtomValue(editorPrefsAtom);
 
   const { status, content, bufferId, filePath, fileName } = useMarkdownSource();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -110,6 +114,44 @@ export const MarkdownPreviewPane: React.FC = () => {
     if (!el) return;
     return setupLinkInterception(el, () => linkHandlersRef.current!);
   }, []);
+
+  // Mermaid diagrams. Separate from the image/code effect so that a theme or locale change does not
+  // re-run those, and declared BEFORE it so fence -> .mermaidBlock conversion (sync part) happens first.
+  // The cleanup aborts pending renders of the previous HTML snapshot.
+  const mermaidTheme: MermaidTheme = prefs.theme === 'dark' ? 'dark' : 'default';
+  const mermaidErrorLabel = t('preview.mermaidError');
+  const mermaidRenderingLabel = t('preview.mermaidRendering');
+  const mermaidTooLargeLabel = t('preview.mermaidTooLarge');
+  const mermaidTooManyLabel = t('preview.mermaidTooMany');
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el || status !== 'ready') return;
+
+    const controller = new AbortController();
+    void postProcessMermaid(el, {
+      theme: mermaidTheme,
+      signal: controller.signal,
+      staleScope: String(bufferId),
+      labels: {
+        error: mermaidErrorLabel,
+        rendering: mermaidRenderingLabel,
+        tooLarge: mermaidTooLargeLabel,
+        tooMany: mermaidTooManyLabel,
+      },
+    }).catch((err) => {
+      console.error('[preview] Mermaid post-processing failed:', err);
+    });
+    return () => controller.abort();
+  }, [
+    rendered.html,
+    status,
+    bufferId,
+    mermaidTheme,
+    mermaidErrorLabel,
+    mermaidRenderingLabel,
+    mermaidTooLargeLabel,
+    mermaidTooManyLabel,
+  ]);
 
   // Post-process images & syntax highlighting whenever HTML or filePath updates
   useEffect(() => {

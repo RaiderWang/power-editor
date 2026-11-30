@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added / 新增
+- **Mermaid diagrams in the Markdown preview / Markdown 预览支持 Mermaid 图表**: fenced ```` ```mermaid ```` blocks are now rendered as diagrams (flowcharts, sequence diagrams, etc.) in the preview pane. The Mermaid library is loaded lazily the first time a document contains a diagram, so previews without diagrams are unaffected. Diagrams follow the light/dark theme (re-rendered when you switch), scale with the preview zoom and scroll horizontally when wider than the pane. Unchanged diagrams are cached (no flicker while editing elsewhere); the diagram being edited keeps its previous image dimmed until the new one is ready, and syntax errors show a short message instead of breaking the preview. Printing always renders diagrams with the light theme and keeps them from splitting across pages. Safety limits: at most 50 diagrams per document and 50 KB per diagram source (the rest stay as plain source). Known limitations: Mermaid `click` links are disabled (strict security level), and text inside a diagram cannot be selected for "print selection".
+  （预览窗格现在会把 ```` ```mermaid ```` 围栏代码块渲染成图表（流程图、时序图等）。Mermaid 库在文档首次出现图表时才懒加载，不含图表的预览不受影响。图表跟随亮/暗主题（切换主题时重新渲染）、随预览缩放，宽于窗格时可横向滚动。未改动的图表会被缓存（编辑其他位置不闪烁）；正在编辑的图表在新图就绪前保留上一版并变淡显示，语法错误只显示简短提示而不会破坏预览。打印时图表始终以浅色主题渲染，并避免被分页截断。安全上限：每个文档最多 50 张图、单个图表源码最多 50 KB（超出部分保持为普通源码）。已知限制：Mermaid 的 `click` 链接被禁用（strict 安全级别），图表内的文字无法用于“打印选区”。）
+
 ## [0.3.2] - 2026-11-17
 
 ### Fixed / 修复

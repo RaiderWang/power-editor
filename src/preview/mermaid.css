@@ -1,0 +1,51 @@
+/* Mermaid diagrams in the Markdown preview. Global (non-module) because the DOM is built by JS. */
+
+.mermaidBlock {
+  margin: 0 0 calc(16px * var(--preview-zoom, 1));
+  overflow-x: auto;
+  text-align: center;
+}
+
+.mermaidBlock svg {
+  display: inline-block;
+  vertical-align: top;
+  /* Selecting inside the SVG would produce a truncated clone for "print selection". */
+  user-select: none;
+  transition: opacity 0.15s ease;
+}
+
+/* Previous diagram kept visible while the edited one is re-rendered. */
+.mermaidBlock.mermaidStale svg {
+  opacity: 0.45;
+}
+
+.mermaidBlock.mermaidPending {
+  padding: calc(12px * var(--preview-zoom, 1));
+  font-size: calc(12px * var(--preview-zoom, 1));
+  opacity: 0.6;
+}
+
+/* `div.` raises specificity above `.markdownBody pre` (CSS-module rule), independent of import order. */
+div.mermaidBlock pre {
+  margin: 0;
+  text-align: left;
+  overflow-x: auto;
+}
+
+.mermaidBlock .mermaidErrorLine,
+.mermaidBlock .mermaidNote {
+  margin-top: calc(6px * var(--preview-zoom, 1));
+  font-size: calc(12px * var(--preview-zoom, 1));
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mermaidBlock .mermaidNote {
+  margin: 0 0 calc(6px * var(--preview-zoom, 1));
+  opacity: 0.7;
+}
+
+.mermaidBlock .mermaidErrorLine {
+  color: #e5534b;
+}
