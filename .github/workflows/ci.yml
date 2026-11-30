@@ -27,7 +27,7 @@ jobs:
           cache: npm
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm ci || npm install
 
       - name: Lint
         run: npm run lint
@@ -116,7 +116,7 @@ jobs:
             patchelf
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm ci || npm install
 
       - name: Build Tauri binary (no bundle)
         env:
