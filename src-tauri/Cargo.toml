@@ -33,7 +33,7 @@ ropey = "1.6"
 
 # Encoding detection and conversion
 encoding_rs = "0.8"
-chardetng = "0.1"
+chardetng = "1.0"
 
 # Regex search engine (SIMD-accelerated)
 regex = "1.11"
@@ -49,15 +49,15 @@ tokio = { version = "1", features = ["full"] }
 anyhow = "1.0"
 
 # Unicode display width (for fixed-width CSV conversion)
-unicode-width = "0.1"
+unicode-width = "0.2"
 
 # Cross-platform temp file support for safe saves
 tempfile = "3"
 
 # File-system event watching (external modification detection)
-notify = "6"
+notify = "9"
 ignore = "0.4"
 
 [target.'cfg(windows)'.dependencies]
 # Windows registry access for Explorer context menu integration
-winreg = "0.52"
+winreg = "0.55"
