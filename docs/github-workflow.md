@@ -49,7 +49,7 @@ Platform labels in the build matrix are fixed so required status check names nev
 
 ## 5. Security & Dependencies
 
-- [.github/dependabot.yml](../.github/dependabot.yml) groups weekly updates for `npm`, `cargo`, and `github-actions`.
+- Dependabot version updates are disabled (no `.github/dependabot.yml`).
 - Dependabot vulnerability alerts, automated security updates, secret scanning, and push protection are enabled.
 
 ## 6. Emergency Bypass
