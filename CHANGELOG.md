@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Security / 安全
+- **Dependency security updates / 依赖安全更新**: the archive library used by the in-app updater (`zip`, via `tauri-plugin-updater`) is upgraded from 4.6 to 9.9, together with `cookie` and `serde_with`, fixing the reported vulnerabilities in the bundled backend. Frontend development/build tooling (Vite, ESLint, PostCSS, etc.) was also updated; these are not shipped in the app. Building the backend now requires Rust 1.90 or newer.
+  （应用内更新器使用的压缩库（`zip`，经 `tauri-plugin-updater` 引入）由 4.6 升级到 9.9，同时升级 `cookie` 与 `serde_with`，修复后端已披露的安全漏洞。前端开发/构建工具链（Vite、ESLint、PostCSS 等）也已更新，这些不会随应用发布。后端构建现需 Rust 1.90 及以上版本。）
+
 ## [0.3.3] - 2026-11-30
 
 ### Added / 新增
