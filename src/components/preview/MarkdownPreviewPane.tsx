@@ -23,6 +23,7 @@ import { editorPrefsAtom } from '../../store/atoms';
 import { setupLinkInterception } from '../../preview/linkInterception';
 import type { LinkInterceptionHandlers } from '../../preview/linkInterception';
 import { useOpenLink } from '../../hooks/useOpenLink';
+import { usePendingPreviewAnchor } from '../../hooks/usePendingPreviewAnchor';
 import { showToastAtom } from '../../store/toastAtoms';
 import { postProcessImages } from '../../preview/imagePaths';
 import { setupScrollSync } from '../../preview/scrollSync';
@@ -40,7 +41,7 @@ export const MarkdownPreviewPane: React.FC = () => {
   const closeSplit = useSetAtom(closeSplitAtom);
   const prefs = useAtomValue(editorPrefsAtom);
 
-  const { status, content, bufferId, filePath, fileName } = useMarkdownSource();
+  const { status, content, tabId, bufferId, filePath, fileName } = useMarkdownSource();
   const contentRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const { previewZoom, zoomIn, zoomOut, zoomReset } = usePreviewZoom(paneRef, contentRef);
@@ -115,6 +116,14 @@ export const MarkdownPreviewPane: React.FC = () => {
     if (!el) return;
     return setupLinkInterception(el, () => linkHandlersRef.current!);
   }, []);
+
+  // Cross-file heading links followed from this preview: scroll once the target is rendered.
+  usePendingPreviewAnchor({
+    contentRef,
+    status,
+    sourceTabId: tabId,
+    onMissing: (heading) => showToast(t('link.anchorNotFound', { heading })),
+  });
 
   // Mermaid diagrams. Separate from the image/code effect so that a theme or locale change does not
   // re-run those, and declared BEFORE it so fence -> .mermaidBlock conversion (sync part) happens first.

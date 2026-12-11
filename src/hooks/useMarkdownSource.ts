@@ -10,17 +10,30 @@ import { loadFullText } from '../utils/loadFullText';
 
 export interface MarkdownSourceState {
   status: 'ready' | 'not_markdown' | 'loading' | 'too_large';
+  /** Document text; always `''` unless it belongs to the active tab (see `status`). */
   content: string;
+  /** Active tab id (`null` when none). `status === 'ready'` guarantees `content` is this tab's. */
+  tabId: string | null;
   bufferId: number;
   filePath: string | null;
   fileName: string;
+}
+
+/** Text together with the tab/buffer it was loaded from. */
+interface LoadedSource {
+  tabId: string;
+  bufferId: number;
+  text: string;
 }
 
 export function useMarkdownSource(): MarkdownSourceState {
   const activeTab = useAtomValue(activeTabAtom);
   const eligibility = useAtomValue(previewEligibilityAtom);
 
-  const [content, setContent] = useState('');
+  // The text is stored WITH its origin. After a tab switch, the first render already sees the new
+  // active tab while the state still holds the previous tab's text (the load starts in an effect);
+  // without the origin check that render would report `ready` with the old document.
+  const [loaded, setLoaded] = useState<LoadedSource | null>(null);
   const [isDocLoading, setIsDocLoading] = useState(false);
 
   const bufferId = activeTab?.bufferId ?? -1;
@@ -31,23 +44,25 @@ export function useMarkdownSource(): MarkdownSourceState {
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const tabId = activeTab?.id ?? null;
+  const sourceMatches = loaded !== null && loaded.tabId === tabId && loaded.bufferId === bufferId;
+
   // Derive status
   let status: MarkdownSourceState['status'];
   if (!activeTab || !eligibility.canPreview) {
     status = eligibility.reason ?? 'not_markdown';
-  } else if (isDocLoading) {
+  } else if (isDocLoading || !sourceMatches) {
     status = 'loading';
   } else {
     status = 'ready';
   }
-
-  const tabId = activeTab?.id;
 
   useEffect(() => {
     if (!tabId || bufferId < 0 || !eligibility.canPreview) {
       return;
     }
 
+    const currentTabId = tabId;
     const currentBufId = bufferId;
     let isCancelled = false;
 
@@ -55,7 +70,7 @@ export function useMarkdownSource(): MarkdownSourceState {
       setIsDocLoading(true);
       const text = await loadFullText(currentBufId);
       if (isCancelled) return;
-      setContent(text);
+      setLoaded({ tabId: currentTabId, bufferId: currentBufId, text });
       setIsDocLoading(false);
     };
 
@@ -70,7 +85,11 @@ export function useMarkdownSource(): MarkdownSourceState {
         if (isCancelled) return;
         const view = getEditorView(currentBufId);
         if (view) {
-          setContent(view.state.doc.toString());
+          setLoaded({
+            tabId: currentTabId,
+            bufferId: currentBufId,
+            text: view.state.doc.toString(),
+          });
         }
       }, 150);
     });
@@ -90,7 +109,8 @@ export function useMarkdownSource(): MarkdownSourceState {
 
   return {
     status,
-    content: eligibility.canPreview ? content : '',
+    content: eligibility.canPreview && sourceMatches ? loaded.text : '',
+    tabId,
     bufferId,
     filePath,
     fileName,

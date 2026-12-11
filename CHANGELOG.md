@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed / 修复
+- **Cross-file heading links now land on the heading / 跨文件标题链接现在会定位到标题**: following `[[note#Heading]]`, `[[note#Heading|alias]]` or `[x](a.md#Heading)` used to open the target file and ignore the `#Heading` part. Clicked in the Markdown preview, the target's preview now scrolls to the heading once it is rendered; Ctrl+clicked in the editor (or when the target is too large to preview), the target's editor jumps to the heading line, found on the whole document even when it lies far below the loaded window or in a large file that is still loading. Headings are matched by text (case-insensitive) or GitHub-style slug, skipping YAML frontmatter and fenced code blocks; a missing heading just opens the file and shows a short notice. Anchors are only applied to Markdown targets. Known limitation: images / Mermaid diagrams above the heading that finish rendering later can shift the preview slightly.
+  （点击 `[[note#标题]]`、`[[note#标题|别名]]` 或 `[x](a.md#标题)` 以前只会打开目标文件，忽略 `#标题` 部分。现在在 Markdown 预览中点击时，目标文档渲染完成后预览会滚动到该标题；在编辑器中 Ctrl+点击（或目标文件过大无法预览）时，目标编辑器会跳转到标题所在行——在整篇文档中查找，标题远在已加载窗口之外、或位于仍在后台加载的大文件中也可以。标题按文本（忽略大小写）或 GitHub 风格 slug 匹配，会跳过 YAML frontmatter 与围栏代码块；标题不存在时仅打开文件并给出简短提示。锚点仅对 Markdown 目标生效。已知限制：标题上方的图片 / Mermaid 图表稍后渲染完成时，预览位置可能略有偏移。）
+- **Opening the preview no longer throws the editor back to line 1 / 打开预览不再把编辑器冲回第 1 行**: when the Markdown preview loads the whole document into a large file's editor, the caret and the first visible line are now kept instead of resetting to the top. The preview also no longer flashes the previous tab's content for a frame when switching tabs.
+  （Markdown 预览把大文件整篇载入编辑器时，现在会保持光标与首个可见行，而不是重置到顶部；切换标签页时预览也不再闪现上一个标签页的内容。）
+
 ### Security / 安全
 - **Dependency security updates / 依赖安全更新**: the archive library used by the in-app updater (`zip`, via `tauri-plugin-updater`) is upgraded from 4.6 to 9.9, together with `cookie` and `serde_with`, fixing the reported vulnerabilities in the bundled backend. Frontend development/build tooling (Vite, ESLint, PostCSS, etc.) was also updated; these are not shipped in the app. Building the backend now requires Rust 1.90 or newer.
   （应用内更新器使用的压缩库（`zip`，经 `tauri-plugin-updater` 引入）由 4.6 升级到 9.9，同时升级 `cookie` 与 `serde_with`，修复后端已披露的安全漏洞。前端开发/构建工具链（Vite、ESLint、PostCSS 等）也已更新，这些不会随应用发布。后端构建现需 Rust 1.90 及以上版本。）

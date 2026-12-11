@@ -6,8 +6,15 @@ import type { LinkTarget } from '../utils/linkTarget';
  * Scrolls the preview to a heading. Matches an element `id` first, then heading text
  * (case-insensitive) or its GitHub-style slug. marked@18 does not generate heading ids,
  * so text matching is the normal path. Returns whether a target was found.
+ *
+ * `behavior` defaults to `'smooth'` (same-document clicks); cross-file jumps pass `'instant'`
+ * so the freshly opened document appears already positioned.
  */
-export function scrollPreviewToHeading(container: HTMLElement, heading: string): boolean {
+export function scrollPreviewToHeading(
+  container: HTMLElement,
+  heading: string,
+  options?: { behavior?: ScrollBehavior },
+): boolean {
   const wanted = heading.trim();
   if (!wanted) return false;
 
@@ -28,7 +35,7 @@ export function scrollPreviewToHeading(container: HTMLElement, heading: string):
   }
 
   if (!el) return false;
-  el.scrollIntoView({ behavior: 'smooth' });
+  el.scrollIntoView({ behavior: options?.behavior ?? 'smooth' });
   return true;
 }
 
