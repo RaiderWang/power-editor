@@ -661,6 +661,25 @@ export const Editor: React.FC<EditorProps> = ({ tab, onCursorChange, paneId = 'p
       const text = await getFullText(bufferId);
       if (activeBufferIdRef.current !== bufferId) return false;
 
+      // The window start is about to become 0: remember where the user is in FILE coordinates
+      // (caret + first visible line) so the replacement does not throw them back to line 1
+      // (e.g. a cross-file heading jump racing with the preview's full load).
+      const oldWindowStart = windowStartLineRef.current;
+      const oldDoc = view.state.doc;
+      const caret = view.state.selection.main;
+      const caretLine = oldDoc.lineAt(caret.head);
+      const caretFileLine = oldWindowStart + caretLine.number - 1;
+      const caretCol = caret.head - caretLine.from;
+      // A jump just dispatched `scrollIntoView` only reaches `scrollTop` in CM's next measure
+      // cycle; `coordsAtPos` flushes the pending one so the scroll position below is current.
+      view.coordsAtPos(caret.head);
+      const scrollTop = view.scrollDOM.scrollTop;
+      const topFileLine =
+        oldWindowStart + oldDoc.lineAt(view.lineBlockAtHeight(scrollTop).from).number - 1;
+      // Still at the very top although the caret is further down: the view is not laid out (hidden
+      // editor) so its scroll could not be applied yet; keep the caret in view instead.
+      const followCaret = scrollTop === 0 && caretFileLine > oldWindowStart;
+
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: text },
         annotations: [virtualLoad.of(true), Transaction.addToHistory.of(false)],
@@ -676,6 +695,23 @@ export const Editor: React.FC<EditorProps> = ({ tab, onCursorChange, paneId = 'p
       loadedEndLineRef.current = view.state.doc.lines;
       totalLinesRef.current = view.state.doc.lines;
       if (isPrimaryPaneRef.current) setWindowRange(bufferId, 0, textByteLen);
+
+      // Window start is 0 now, so a CM line number is `file line + 1`. Restore even when the start
+      // was already 0: replacing the whole document resets the selection and scroll either way.
+      {
+        const doc = view.state.doc;
+        const clampLine = (fileLine: number) =>
+          doc.line(Math.max(1, Math.min(doc.lines, fileLine + 1)));
+        const caretDocLine = clampLine(caretFileLine);
+        const caretPos = caretDocLine.from + Math.min(caretCol, caretDocLine.length);
+        view.dispatch({
+          selection: { anchor: caretPos },
+          effects: followCaret
+            ? EditorView.scrollIntoView(caretPos, { y: 'center' })
+            : EditorView.scrollIntoView(clampLine(topFileLine).from, { y: 'start' }),
+          annotations: [virtualLoad.of(true), Transaction.addToHistory.of(false)],
+        });
+      }
       updateScrollbar(view);
       return true;
     } catch (err) {

@@ -5,6 +5,7 @@ pub mod file_io;
 pub mod file_watcher;
 pub mod image_resolve;
 pub mod keybindings;
+pub mod markdown_heading;
 pub mod print;
 pub mod replace_commands;
 pub mod search;
@@ -782,6 +783,7 @@ pub fn run() {
             explorer::list_directory,
             image_resolve::resolve_image_paths,
             image_resolve::note_links::resolve_note_links,
+            markdown_heading::find_heading_line,
             explorer::create_file,
             explorer::create_directory,
             explorer::rename_path,

@@ -266,6 +266,14 @@ export const resolveImagePaths = (docPath: string, links: string[]): Promise<(st
 export const resolveNoteLinks = (docPath: string, targets: string[]): Promise<(string | null)[]> =>
   invoke('resolve_note_links', { docPath, targets });
 
+/**
+ * 0-based line of the first Markdown (ATX) heading matching `heading` in the buffer's full Rope
+ * (case-insensitive text or GitHub-style slug), `null` when absent. Works while the file is
+ * still loading (scans what is loaded so far).
+ */
+export const findHeadingLine = (bufferId: number, heading: string): Promise<number | null> =>
+  invoke('find_heading_line', { bufferId, heading });
+
 export const createFile = (path: string): Promise<void> =>
   invoke('create_file', { path });
 
