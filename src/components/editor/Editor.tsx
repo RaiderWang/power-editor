@@ -19,6 +19,7 @@ import { oneDark } from '@codemirror/theme-one-dark';
 
 import { columnModeExtension } from '../../extensions/columnMode';
 import { chromiumImeAutocorrectWorkaround } from '../../extensions/chromiumImeAutocorrectWorkaround';
+import { webkitGtkPasteWorkaround } from '../../extensions/webkitGtkPasteWorkaround';
 import { smartEnterKey } from '../../extensions/smartEnter';
 import { editorContextMenuExtension } from '../../extensions/editorContextMenu';
 import { searchMatchField, searchHighlightTheme } from '../../extensions/searchHighlight';
@@ -911,6 +912,7 @@ export const Editor: React.FC<EditorProps> = ({ tab, onCursorChange, paneId = 'p
         readOnlyComp.of(EditorState.readOnly.of(Boolean(tab.readOnly))),
         editableComp.of(EditorView.editable.of(!tab.readOnly)),
         chromiumImeAutocorrectWorkaround(),
+        webkitGtkPasteWorkaround(),
         editorContextMenuExtension({
           onOpen: (coords, v) => setContextMenu({ ...coords, view: v }),
         }),
