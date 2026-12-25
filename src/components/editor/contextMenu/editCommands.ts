@@ -95,10 +95,11 @@ export function transformSelectionCase(view: EditorView, transform: 'upper' | 'l
  * Reads text from system clipboard and inserts it at current selection/cursor.
  */
 export async function pasteFromClipboard(view: EditorView, isReadOnly?: boolean): Promise<boolean> {
-  if (isReadOnly) return false;
+  if (isReadOnly || view.state.readOnly) return false;
 
   const text = await readClipboardText();
   if (!text) return false;
+  if (!view.dom.isConnected || view.state.readOnly) return false;
 
   view.dispatch({
     ...view.state.replaceSelection(text),
